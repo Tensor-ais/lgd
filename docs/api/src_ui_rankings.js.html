@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: src/ui/rankings.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: src/ui/rankings.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>const rankingKey = "emberblade.ranking.v1";
+
+let playerNickname = "";
+
+/**
+ * 닉네임을 입력받아 선택된 직업으로 전투를 시작합니다.
+ * @name askNickname
+ * @function
+ * @param {function(): void} back - 이전 화면으로 돌아갈 콜백
+ * @returns {void} 반환값 없음.
+ * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+ */
+function askNickname(back) {
+  gameState = "select";
+  resetInput();
+  showOverlay(`&lt;section class="dialog">&lt;div class="dialog-heading">&lt;h2>닉네임 입력&lt;/h2>&lt;/div>
+  &lt;form id="nicknameForm" class="nickname-form">
+   &lt;label for="nickname">랭킹에 표시할 이름&lt;/label>
+   &lt;input id="nickname" name="nickname" maxlength="16" required autocomplete="off">
+   &lt;div class="actions">&lt;button type="button" class="secondary" id="nicknameBack">뒤로&lt;/button>&lt;button class="primary">전투 시작&lt;/button>&lt;/div>
+  &lt;/form>
+ &lt;/section>`);
+  const input = getElement("nickname");
+  input.value = playerNickname;
+  input.oninput = /**
+   * ‘oninput’ 화면 이벤트에 연결된 동작을 실행합니다.
+   * @name askNickname_oninput
+   * @function
+   * @returns {*} 표현식 실행 결과.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  () => input.setCustomValidity("");
+  getElement("nicknameBack").onclick = back;
+  getElement("nicknameForm").onsubmit = /**
+   * ‘onsubmit’ 화면 이벤트에 연결된 동작을 실행합니다.
+   * @name askNickname_onsubmit
+   * @function
+   * @param {SubmitEvent} event - 등록된 입력 이벤트
+   * @returns {void} 반환값 없음.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  (event) => {
+    event.preventDefault();
+    const nickname = input.value.trim().normalize("NFC");
+    if (!nickname) {
+      input.setCustomValidity("닉네임을 입력하세요.");
+      input.reportValidity();
+      return;
+    }
+    playerNickname = nickname;
+    startRun(selectedJob);
+  };
+  input.focus();
+  input.select();
+}
+
+/**
+ * 브라우저 저장소에서 유효한 랭킹 기록을 읽습니다.
+ * @name readRankings
+ * @function
+ * @returns {Array&lt;Object>} 유효한 기록 목록.
+ * 저장소 또는 오디오 API 예외는 함수 안에서 처리합니다.
+ */
+function readRankings() {
+  try {
+    const entries = JSON.parse(localStorage.getItem(rankingKey) ?? "[]");
+    return Array.isArray(entries)
+      ? entries.filter(
+          /**
+           * 현재 항목을 결과 목록에 포함할지 판단합니다.
+           * @name readRankings_filter
+           * @function
+           * @param {Object} entry - 조회할 랭킹 항목
+           * @returns {boolean} 현재 항목의 조건 충족 여부.
+           * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+           */
+          (entry) =>
+            entry &amp;&amp;
+            typeof entry.nickname === "string" &amp;&amp;
+            Number.isInteger(entry.progress) &amp;&amp;
+            entry.progress >= 1 &amp;&amp;
+            entry.progress &lt;= 21 &amp;&amp;
+            Object.hasOwn(JOBS, entry.job),
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 랭킹 목록을 브라우저 저장소에 씁니다.
+ * @name writeRankings
+ * @function
+ * @param {Array&lt;Object>} entries - 저장할 랭킹 목록
+ * @returns {boolean} 저장 성공 여부.
+ * 저장소 또는 오디오 API 예외는 함수 안에서 처리합니다.
+ */
+function writeRankings(entries) {
+  try {
+    localStorage.setItem(rankingKey, JSON.stringify(entries));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 신규 또는 이전 기록에서 유효한 밀리초 값을 읽습니다.
+ * @name rankingTimeMs
+ * @function
+ * @param {Object} entry - 조회할 랭킹 항목
+ * @returns {(number|null)} 기록된 밀리초 또는 null.
+ * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+ */
+function rankingTimeMs(entry) {
+  const ms = entry.playMs ?? entry.clearMs;
+  return Number.isSafeInteger(ms) &amp;&amp; ms >= 0 ? ms : null;
+}
+
+/**
+ * 웨이브 진행도를 먼저 비교하고, 완주 기록은 시간순으로 비교합니다.
+ * @name compareRanking
+ * @function
+ * @param {Object} firstRecord - 첫 번째 랭킹 항목
+ * @param {Object} secondRecord - 두 번째 랭킹 항목
+ * @returns {number} 음수는 앞선 기록, 0은 동점, 양수는 뒤처진 기록.
+ * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+ */
+function compareRanking(firstRecord, secondRecord) {
+  return (
+    secondRecord.progress - firstRecord.progress ||
+    (firstRecord.progress === 21
+      ? (rankingTimeMs(firstRecord) ?? Number.MAX_SAFE_INTEGER) -
+        (rankingTimeMs(secondRecord) ?? Number.MAX_SAFE_INTEGER)
+      : 0)
+  );
+}
+
+/**
+ * 밀리초를 분:초.밀리초 형식으로 표시합니다.
+ * @name formatClearTime
+ * @function
+ * @param {number} ms - 경과 시간(밀리초)
+ * @returns {string} 분:초.밀리초 문자열.
+ * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+ */
+function formatClearTime(ms) {
+  const minutes = Math.floor(ms / 60000);
+  const seconds = String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+  const milliseconds = String(ms % 1000).padStart(3, "0");
+  return minutes + ":" + seconds + "." + milliseconds;
+}
+
+/**
+ * 현재 판의 결과를 닉네임별 최고 기록에 반영합니다.
+ * @name saveRun
+ * @function
+ * @param {boolean} win - 최종 클리어 여부
+ * @returns {boolean} 기존 기록 유지 또는 새 기록 저장 성공 여부.
+ * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+ */
+function saveRun(win) {
+  const entries = readRankings();
+  const entry = {
+    nickname: playerNickname,
+    progress: win ? 21 : currentWave,
+    job: selectedJob,
+    playMs: Math.floor(elapsedPlaySeconds * 1000),
+  };
+  const best = entries.find(/**
+   * 조건에 맞는 첫 항목을 찾기 위해 후보를 검사합니다.
+   * @name saveRun_find
+   * @function
+   * @param {*} record - 콜백에 전달되는 현재 항목
+   * @returns {boolean} 현재 항목의 조건 충족 여부.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  (record) => record.nickname === playerNickname);
+  if (best) {
+    const order = compareRanking(best, entry);
+    if (order &lt; 0 || (order === 0 &amp;&amp; rankingTimeMs(best) !== null)) return true;
+  }
+  return writeRankings([...entries.filter(/**
+   * 현재 항목을 결과 목록에 포함할지 판단합니다.
+   * @name saveRun_filter
+   * @function
+   * @param {*} record - 콜백에 전달되는 현재 항목
+   * @returns {boolean} 현재 항목의 조건 충족 여부.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  (record) => record.nickname !== playerNickname), entry]);
+}
+
+/**
+ * 공동 순위, 진행 기록, 시간 및 관리 버튼을 표시합니다.
+ * @name showRankings
+ * @function
+ * @param {function(): void} back - 이전 화면으로 돌아갈 콜백
+ * @returns {void} 반환값 없음.
+ * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+ */
+function showRankings(back) {
+  if (typeof back !== "function")
+    back = /**
+     * ‘showRankings’ 기능에 필요한 내부 콜백을 실행합니다.
+     * @name showRankings_callback
+     * @function
+     * @returns {void} 반환값 없음.
+     * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+     */
+    () => {
+      showTitle();
+      getElement("ranking").focus();
+    };
+  gameState = "ranking";
+  resetInput();
+  const entries = readRankings().sort(compareRanking);
+  showOverlay(`&lt;section class="dialog ranking-dialog" aria-labelledby="rankingHeading">
+  &lt;div class="dialog-heading">&lt;h2 id="rankingHeading">랭킹&lt;/h2>&lt;p>이 브라우저에 저장된 닉네임별 최고 기록&lt;/p>&lt;/div>
+  &lt;p id="rankingStatus" role="status">&lt;/p>
+  &lt;div class="ranking-scroll">&lt;table id="rankingTable">&lt;thead>&lt;tr>&lt;th scope="col">순위&lt;/th>&lt;th scope="col">닉네임&lt;/th>&lt;th scope="col">기록&lt;/th>&lt;th scope="col" class="ranking-time">시간&lt;/th>&lt;th scope="col">관리&lt;/th>&lt;/tr>&lt;/thead>&lt;tbody>&lt;/tbody>&lt;/table>&lt;/div>
+  &lt;div class="actions">&lt;button class="secondary" id="rankingBack">돌아가기&lt;/button>&lt;button class="secondary" id="rankingReset">전체 초기화&lt;/button>&lt;/div>
+ &lt;/section>`);
+  getElement("rankingBack").onclick = back;
+  getElement("rankingReset").onclick = /**
+   * ‘onclick’ 화면 이벤트에 연결된 동작을 실행합니다.
+   * @name showRankings_onclick
+   * @function
+   * @returns {*} 표현식 실행 결과.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  () => confirmRankingChange(null, back);
+  if (entries.length === 0) {
+    getElement("rankingTable").hidden = true;
+    getElement("rankingStatus").textContent = "아직 등록된 기록이 없습니다.";
+  }
+  const body = getElement("rankingTable").tBodies[0];
+  let rank = 0;
+  entries.forEach(/**
+   * 목록의 현재 항목에 준비 또는 표시 작업을 적용합니다.
+   * @name showRankings_forEach
+   * @function
+   * @param {Object} entry - 조회할 랭킹 항목
+   * @param {number} index - 목록에서의 항목 위치
+   * @returns {void} 반환값 없음.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  (entry, index) => {
+    const previous = entries[index - 1];
+    const next = entries[index + 1];
+    const tiedWithPrevious = previous &amp;&amp; compareRanking(previous, entry) === 0;
+    if (!tiedWithPrevious) rank = index + 1;
+    const tied = tiedWithPrevious || (next &amp;&amp; compareRanking(entry, next) === 0);
+    const row = body.insertRow();
+    row.insertCell().textContent = (tied ? "공동 " : "") + rank + "위";
+    row.insertCell().textContent = entry.nickname;
+    const result =
+      entry.progress === 21
+        ? "최종 클리어"
+        : Math.ceil(entry.progress / 5) + " 스테이지 · WAVE " + entry.progress;
+    row.insertCell().textContent = result + " · " + JOBS[entry.job].name;
+    const time = row.insertCell();
+    const ms = rankingTimeMs(entry);
+    time.className = "ranking-time";
+    time.textContent = ms === null ? "미기록" : formatClearTime(ms);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "secondary";
+    remove.textContent = "삭제";
+    remove.setAttribute("aria-label", entry.nickname + " 기록 삭제");
+    remove.onclick = /**
+     * ‘onclick’ 화면 이벤트에 연결된 동작을 실행합니다.
+     * @name showRankings_forEach_onclick
+     * @function
+     * @returns {*} 표현식 실행 결과.
+     * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+     */
+    () => confirmRankingChange(entry.nickname, back);
+    row.insertCell().append(remove);
+  });
+  getElement("rankingBack").focus();
+}
+
+/**
+ * 개별 삭제 또는 전체 초기화를 게임 내에서 확인받습니다.
+ * @name confirmRankingChange
+ * @function
+ * @param {(string|null)} nickname - 삭제할 닉네임, 전체 초기화면 null
+ * @param {function(): void} back - 이전 화면으로 돌아갈 콜백
+ * @returns {void} 반환값 없음.
+ * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+ */
+function confirmRankingChange(nickname, back) {
+  const reset = nickname === null;
+  showOverlay(`&lt;section class="dialog" role="alertdialog" aria-labelledby="rankingConfirmTitle" aria-describedby="rankingConfirmDetails">
+  &lt;div class="dialog-heading">
+   &lt;h2 id="rankingConfirmTitle">${reset ? "초기화하시겠습니까?" : "삭제하시겠습니까?"}&lt;/h2>
+   &lt;p id="rankingConfirmDetails">&lt;/p>
+  &lt;/div>
+  &lt;div class="actions">
+   &lt;button class="secondary" id="rankingCancel">취소&lt;/button>
+   &lt;button class="primary" id="rankingConfirm">${reset ? "전체 초기화" : "삭제"}&lt;/button>
+  &lt;/div>
+ &lt;/section>`);
+  getElement("rankingConfirmDetails").textContent = reset
+    ? "저장된 랭킹 기록을 모두 삭제합니다."
+    : nickname + " 님의 기록을 삭제합니다.";
+  const cancel = getElement("rankingCancel");
+  cancel.onclick = /**
+   * ‘onclick’ 화면 이벤트에 연결된 동작을 실행합니다.
+   * @name confirmRankingChange_onclick
+   * @function
+   * @returns {*} 표현식 실행 결과.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  () => showRankings(back);
+  getElement("rankingConfirm").onclick = /**
+   * ‘onclick’ 화면 이벤트에 연결된 동작을 실행합니다.
+   * @name confirmRankingChange_onclick_2
+   * @function
+   * @returns {void} 반환값 없음.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  () => {
+    const remaining = reset ? [] : readRankings().filter(/**
+     * 현재 항목을 결과 목록에 포함할지 판단합니다.
+     * @name confirmRankingChange_onclick_2_filter
+     * @function
+     * @param {*} record - 콜백에 전달되는 현재 항목
+     * @returns {boolean} 현재 항목의 조건 충족 여부.
+     * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+     */
+    (record) => record.nickname !== nickname);
+    const saved = writeRankings(remaining);
+    showRankings(back);
+    if (!saved) getElement("rankingStatus").textContent = "기록을 삭제할 수 없습니다.";
+  };
+  getElement("overlay").querySelector('[role="alertdialog"]').onkeydown = /**
+   * ‘onkeydown’ 화면 이벤트에 연결된 동작을 실행합니다.
+   * @name confirmRankingChange_onkeydown
+   * @function
+   * @param {KeyboardEvent} event - 등록된 입력 이벤트
+   * @returns {void} 반환값 없음.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  (event) => {
+    if (event.key === "Escape") cancel.click();
+  };
+  cancel.focus();
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#Function">Function</a></li><li><a href="global.html#R">R</a></li><li><a href="global.html#R_2">R_2</a></li><li><a href="global.html#R_3">R_3</a></li><li><a href="global.html#activateUltimate">activateUltimate</a></li><li><a href="global.html#activateUltimate_filter">activateUltimate_filter</a></li><li><a href="global.html#activateUltimate_map">activateUltimate_map</a></li><li><a href="global.html#activateUltimate_some">activateUltimate_some</a></li><li><a href="global.html#activateUltimate_sort">activateUltimate_sort</a></li><li><a href="global.html#activeSword">activeSword</a></li><li><a href="global.html#addBuff">addBuff</a></li><li><a href="global.html#addBuff_find">addBuff_find</a></li><li><a href="global.html#addEffect">addEffect</a></li><li><a href="global.html#addFloatingText">addFloatingText</a></li><li><a href="global.html#addXP">addXP</a></li><li><a href="global.html#aimPlayer">aimPlayer</a></li><li><a href="global.html#angleTo">angleTo</a></li><li><a href="global.html#areaEnemy">areaEnemy</a></li><li><a href="global.html#askNickname">askNickname</a></li><li><a href="global.html#askNickname_oninput">askNickname_oninput</a></li><li><a href="global.html#askNickname_onsubmit">askNickname_onsubmit</a></li><li><a href="global.html#attackArea">attackArea</a></li><li><a href="global.html#attackPower">attackPower</a></li><li><a href="global.html#attackSpeed">attackSpeed</a></li><li><a href="global.html#basicAttack">basicAttack</a></li><li><a href="global.html#blade">blade</a></li><li><a href="global.html#bladeLine">bladeLine</a></li><li><a href="global.html#build">build</a></li><li><a href="global.html#burstDust">burstDust</a></li><li><a href="global.html#chargeDuration">chargeDuration</a></li><li><a href="global.html#chooseJob">chooseJob</a></li><li><a href="global.html#chooseJob_filter">chooseJob_filter</a></li><li><a href="global.html#chooseJob_forEach">chooseJob_forEach</a></li><li><a href="global.html#chooseJob_map">chooseJob_map</a></li><li><a href="global.html#clamp">clamp</a></li><li><a href="global.html#clampArenaPosition">clampArenaPosition</a></li><li><a href="global.html#compareRanking">compareRanking</a></li><li><a href="global.html#confirmRankingChange">confirmRankingChange</a></li><li><a href="global.html#confirmRankingChange_onclick">confirmRankingChange_onclick</a></li><li><a href="global.html#confirmRankingChange_onclick_2">confirmRankingChange_onclick_2</a></li><li><a href="global.html#confirmRankingChange_onclick_2_filter">confirmRankingChange_onclick_2_filter</a></li><li><a href="global.html#confirmRankingChange_onkeydown">confirmRankingChange_onkeydown</a></li><li><a href="global.html#controls_addEventListener">controls_addEventListener</a></li><li><a href="global.html#controls_addEventListener_2">controls_addEventListener_2</a></li><li><a href="global.html#controls_addEventListener_3">controls_addEventListener_3</a></li><li><a href="global.html#controls_blur">controls_blur</a></li><li><a href="global.html#controls_contextmenu">controls_contextmenu</a></li><li><a href="global.html#controls_keydown">controls_keydown</a></li><li><a href="global.html#controls_keyup">controls_keyup</a></li><li><a href="global.html#controls_onclick">controls_onclick</a></li><li><a href="global.html#controls_onclick_2">controls_onclick_2</a></li><li><a href="global.html#controls_pointerdown">controls_pointerdown</a></li><li><a href="global.html#controls_pointerdown_2">controls_pointerdown_2</a></li><li><a href="global.html#controls_pointerdown_3">controls_pointerdown_3</a></li><li><a href="global.html#controls_pointerup">controls_pointerup</a></li><li><a href="global.html#controls_pointerup_2">controls_pointerup_2</a></li><li><a href="global.html#controls_visibilitychange">controls_visibilitychange</a></li><li><a href="global.html#damageEnemy">damageEnemy</a></li><li><a href="global.html#damagePlayer">damagePlayer</a></li><li><a href="global.html#defeatEnemy">defeatEnemy</a></li><li><a href="global.html#defeatEnemy_filter">defeatEnemy_filter</a></li><li><a href="global.html#difficulty">difficulty</a></li><li><a href="global.html#distance">distance</a></li><li><a href="global.html#dragonArt">dragonArt</a></li><li><a href="global.html#dragonHeadOutline">dragonHeadOutline</a></li><li><a href="global.html#drawBackground">drawBackground</a></li><li><a href="global.html#drawCharacter">drawCharacter</a></li><li><a href="global.html#drawCompanion">drawCompanion</a></li><li><a href="global.html#drawEnemy">drawEnemy</a></li><li><a href="global.html#drawGlow">drawGlow</a></li><li><a href="global.html#drawLegendEffect">drawLegendEffect</a></li><li><a href="global.html#drawLegendShot">drawLegendShot</a></li><li><a href="global.html#drawPolygon">drawPolygon</a></li><li><a href="global.html#drawPolygon_forEach">drawPolygon_forEach</a></li><li><a href="global.html#drawPortraits">drawPortraits</a></li><li><a href="global.html#drawPortraits_forEach">drawPortraits_forEach</a></li><li><a href="global.html#drawRental">drawRental</a></li><li><a href="global.html#drawShot">drawShot</a></li><li><a href="global.html#drawSlash">drawSlash</a></li><li><a href="global.html#drawWeapon">drawWeapon</a></li><li><a href="global.html#enemyShot">enemyShot</a></li><li><a href="global.html#enterRun">enterRun</a></li><li><a href="global.html#environment_map">environment_map</a></li><li><a href="global.html#fillEllipse">fillEllipse</a></li><li><a href="global.html#fillPixelRect">fillPixelRect</a></li><li><a href="global.html#findNearestEnemy">findNearestEnemy</a></li><li><a href="global.html#finishRun">finishRun</a></li><li><a href="global.html#formatClearTime">formatClearTime</a></li><li><a href="global.html#gameKey">gameKey</a></li><li><a href="global.html#game_data_map">game_data_map</a></li><li><a href="global.html#getBuffStacks">getBuffStacks</a></li><li><a href="global.html#getElement">getElement</a></li><li><a href="global.html#inventoryMarkup">inventoryMarkup</a></li><li><a href="global.html#inventoryMarkup_map">inventoryMarkup_map</a></li><li><a href="global.html#inventoryMarkup_map_find">inventoryMarkup_map_find</a></li><li><a href="global.html#launchGame">launchGame</a></li><li><a href="global.html#leaveFire">leaveFire</a></li><li><a href="global.html#leaveFire_filter">leaveFire_filter</a></li><li><a href="global.html#line">line</a></li><li><a href="global.html#line_forEach">line_forEach</a></li><li><a href="global.html#makeBackground">makeBackground</a></li><li><a href="global.html#moveSpeed">moveSpeed</a></li><li><a href="global.html#newPlayer">newPlayer</a></li><li><a href="global.html#nextWave">nextWave</a></li><li><a href="global.html#pause">pause</a></li><li><a href="global.html#pause_onclick">pause_onclick</a></li><li><a href="global.html#performDash">performDash</a></li><li><a href="global.html#performGroundSlam">performGroundSlam</a></li><li><a href="global.html#pickOffers">pickOffers</a></li><li><a href="global.html#pickOffers_filter">pickOffers_filter</a></li><li><a href="global.html#pickOffers_filter_2">pickOffers_filter_2</a></li><li><a href="global.html#pickOffers_filter_3">pickOffers_filter_3</a></li><li><a href="global.html#playTone">playTone</a></li><li><a href="global.html#pressAttack">pressAttack</a></li><li><a href="global.html#randSeed">randSeed</a></li><li><a href="global.html#randomBetween">randomBetween</a></li><li><a href="global.html#rankingTimeMs">rankingTimeMs</a></li><li><a href="global.html#readRankings">readRankings</a></li><li><a href="global.html#readRankings_filter">readRankings_filter</a></li><li><a href="global.html#releaseAttack">releaseAttack</a></li><li><a href="global.html#renderBuffStrip">renderBuffStrip</a></li><li><a href="global.html#renderBuffStrip_map">renderBuffStrip_map</a></li><li><a href="global.html#renderBuffStrip_map_find">renderBuffStrip_map_find</a></li><li><a href="global.html#renderFrame">renderFrame</a></li><li><a href="global.html#renderFrame_map">renderFrame_map</a></li><li><a href="global.html#renderFrame_map_2">renderFrame_map_2</a></li><li><a href="global.html#renderFrame_sort">renderFrame_sort</a></li><li><a href="global.html#resetInput">resetInput</a></li><li><a href="global.html#saveRun">saveRun</a></li><li><a href="global.html#saveRun_filter">saveRun_filter</a></li><li><a href="global.html#saveRun_find">saveRun_find</a></li><li><a href="global.html#scheduleLegend">scheduleLegend</a></li><li><a href="global.html#seeded">seeded</a></li><li><a href="global.html#seeded_returned">seeded_returned</a></li><li><a href="global.html#selectBuff">selectBuff</a></li><li><a href="global.html#selectBuff_some">selectBuff_some</a></li><li><a href="global.html#showBanner">showBanner</a></li><li><a href="global.html#showGameHelp">showGameHelp</a></li><li><a href="global.html#showGameHelp_onclick">showGameHelp_onclick</a></li><li><a href="global.html#showGameHelp_onkeydown">showGameHelp_onkeydown</a></li><li><a href="global.html#showOverlay">showOverlay</a></li><li><a href="global.html#showRankings">showRankings</a></li><li><a href="global.html#showRankings_callback">showRankings_callback</a></li><li><a href="global.html#showRankings_forEach">showRankings_forEach</a></li><li><a href="global.html#showRankings_forEach_onclick">showRankings_forEach_onclick</a></li><li><a href="global.html#showRankings_onclick">showRankings_onclick</a></li><li><a href="global.html#showResult">showResult</a></li><li><a href="global.html#showResult_onclick">showResult_onclick</a></li><li><a href="global.html#showResult_onclick_2">showResult_onclick_2</a></li><li><a href="global.html#showResult_onclick_2_askNickname">showResult_onclick_2_askNickname</a></li><li><a href="global.html#showResult_onclick_3">showResult_onclick_3</a></li><li><a href="global.html#showResult_onclick_3_showRankings">showResult_onclick_3_showRankings</a></li><li><a href="global.html#showSelection">showSelection</a></li><li><a href="global.html#showSelection_click">showSelection_click</a></li><li><a href="global.html#showSelection_map">showSelection_map</a></li><li><a href="global.html#showSelection_onclick">showSelection_onclick</a></li><li><a href="global.html#showTitle">showTitle</a></li><li><a href="global.html#showUpgrades">showUpgrades</a></li><li><a href="global.html#showUpgrades_forEach">showUpgrades_forEach</a></li><li><a href="global.html#showUpgrades_forEach_onclick">showUpgrades_forEach_onclick</a></li><li><a href="global.html#showUpgrades_map">showUpgrades_map</a></li><li><a href="global.html#showUpgrades_onclick">showUpgrades_onclick</a></li><li><a href="global.html#spawnEnemy">spawnEnemy</a></li><li><a href="global.html#spawnProjectile">spawnProjectile</a></li><li><a href="global.html#sprites_forEach">sprites_forEach</a></li><li><a href="global.html#sprites_forEach_forEach">sprites_forEach_forEach</a></li><li><a href="global.html#sprites_map">sprites_map</a></li><li><a href="global.html#startRun">startRun</a></li><li><a href="global.html#strikeEnemy">strikeEnemy</a></li><li><a href="global.html#summon">summon</a></li><li><a href="global.html#swordArt">swordArt</a></li><li><a href="global.html#testClassStarts">testClassStarts</a></li><li><a href="global.html#testFunctionDocumentation">testFunctionDocumentation</a></li><li><a href="global.html#testGameHelp">testGameHelp</a></li><li><a href="global.html#testRankings">testRankings</a></li><li><a href="global.html#tickFrame">tickFrame</a></li><li><a href="global.html#trace">trace</a></li><li><a href="global.html#trace_forEach">trace_forEach</a></li><li><a href="global.html#updateCombat">updateCombat</a></li><li><a href="global.html#updateCombat_filter">updateCombat_filter</a></li><li><a href="global.html#updateCombat_filter_2">updateCombat_filter_2</a></li><li><a href="global.html#updateCombat_filter_3">updateCombat_filter_3</a></li><li><a href="global.html#updateCombat_filter_4">updateCombat_filter_4</a></li><li><a href="global.html#updateCombat_find">updateCombat_find</a></li><li><a href="global.html#updateEffects">updateEffects</a></li><li><a href="global.html#updateEffects_filter">updateEffects_filter</a></li><li><a href="global.html#updateEffects_filter_2">updateEffects_filter_2</a></li><li><a href="global.html#updateEffects_filter_3">updateEffects_filter_3</a></li><li><a href="global.html#updateEnemy">updateEnemy</a></li><li><a href="global.html#updateHud">updateHud</a></li><li><a href="global.html#updateHud_filter">updateHud_filter</a></li><li><a href="global.html#updateHud_find">updateHud_find</a></li><li><a href="global.html#updateLegend">updateLegend</a></li><li><a href="global.html#updateLegend_filter">updateLegend_filter</a></li><li><a href="global.html#updatePets">updatePets</a></li><li><a href="global.html#updatePets_filter">updatePets_filter</a></li><li><a href="global.html#updatePointer">updatePointer</a></li><li><a href="global.html#updateUpgrade">updateUpgrade</a></li><li><a href="global.html#updateUpgrade_forEach">updateUpgrade_forEach</a></li><li><a href="global.html#warriorAttack">warriorAttack</a></li><li><a href="global.html#warriorAttack_filter">warriorAttack_filter</a></li><li><a href="global.html#warriorAttack_sort">warriorAttack_sort</a></li><li><a href="global.html#writeRankings">writeRankings</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

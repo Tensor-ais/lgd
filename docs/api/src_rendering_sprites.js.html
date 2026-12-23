@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: src/rendering/sprites.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: src/rendering/sprites.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>const legacySprites = {
+  hero: [
+    "...........cc.........",
+    ".........cccccc.......",
+    "........caaaacc.......",
+    "........abbbaac.......",
+    ".......abbbbbaa.......",
+    ".......abbddbaa.......",
+    "........bdddda........",
+    "......eeffffeee.......",
+    ".....efffffffeee......",
+    ".....efgffggfeee......",
+    "....eeffgfgffeeee.....",
+    "....hfffgggffh.ee.....",
+    "....hhffffffhh..e.....",
+    "......iijjii..........",
+    "......ij..ji..........",
+    ".....ikk..kki.........",
+    ".....kkk..kkk.........",
+  ],
+  goblin: [
+    "..a........a..",
+    "..ab......ba..",
+    "...abbbbbba...",
+    "..abcccccbba..",
+    ".abccdccdcba..",
+    ".abcccccccba..",
+    "..abceeeecba..",
+    "...abcccba....",
+    "..affbbbffa...",
+    ".afffffffafa..",
+    ".agffffffaga..",
+    "..affffffa....",
+    "...aaffa......",
+    "..agg..gga....",
+    "..aaa..aaa....",
+  ],
+  slime: [
+    "..............",
+    ".....aaaa.....",
+    "...aabbbbaa...",
+    "..abbbbbbbba..",
+    ".abbbccbbbbba.",
+    ".abbccccbbbba.",
+    "abbbbbbbbbbbba",
+    "abbbdbbbdbbbba",
+    "abbbdbbbdbbbba",
+    "abbbbbbbbbbbba",
+    ".abbbeebbbba..",
+    "..aaabbbbaaa..",
+  ],
+  wraith: [
+    ".....aaaa.....",
+    "....abbbba....",
+    "...abcccba....",
+    "..abcccccbba..",
+    "..abdddddbba..",
+    "..abdeeddbba..",
+    "..abdddddbba..",
+    "...abdddbba...",
+    "..abcccccba...",
+    ".abcccccccba..",
+    "abcccccccccba.",
+    "abcbccccbcbba.",
+    ".abbaabbabba..",
+    "..aa..aa..aa..",
+  ],
+  brute: [
+    "..aa..........aa..",
+    "..aba........aba..",
+    "...abaaaaaaaaaba..",
+    "....abbbbbbbbba...",
+    "...abccccccccba...",
+    "...abcddccddcba...",
+    "...abccccccccba...",
+    "....abceeeecba....",
+    "...ffabccccbaff...",
+    "..ffggabbbbaggff..",
+    ".ffggggggggggggff.",
+    ".fggghhgggghhgggf.",
+    "afggghhgggghhgggfa",
+    "afggggggggggggggfa",
+    ".fggggggggggggggf.",
+    "..ffffggggggffff..",
+    "....affffffa......",
+    "....aff..ffa......",
+    "...afff..fffa.....",
+    "...aaaa..aaaa.....",
+  ],
+};
+
+const legacyPalettes = {
+  hero: {
+    a: "#47637e",
+    b: "#93b2c5",
+    c: "#111c2e",
+    d: "#f0d5ad",
+    e: "#b83e52",
+    f: "#bdd6dc",
+    g: "#5d8097",
+    h: "#f2d0a2",
+    i: "#293750",
+    j: "#395571",
+    k: "#182438",
+  },
+  goblin: {
+    a: "#121c28",
+    b: "#3d715d",
+    c: "#89ba79",
+    d: "#ffeaae",
+    e: "#375446",
+    f: "#565a70",
+    g: "#a7bc85",
+  },
+  slime: {
+    a: "#123741",
+    b: "#2a9897",
+    c: "#60cbc0",
+    d: "#061f32",
+    e: "#b4fff0",
+  },
+  wraith: {
+    a: "#241d3d",
+    b: "#4c396e",
+    c: "#8064a0",
+    d: "#14172b",
+    e: "#f4b8ed",
+  },
+  brute: {
+    a: "#141a28",
+    b: "#6d5860",
+    c: "#bc9a86",
+    d: "#ffdd85",
+    e: "#51404c",
+    f: "#28394b",
+    g: "#667783",
+    h: "#ad9474",
+  },
+};
+
+const MOB_SPRITES = {};
+
+for (const [type, base] of Object.entries({
+  slime: "slime",
+  ember: "slime",
+  goblin: "goblin",
+  wraith: "wraith",
+  golem: "brute",
+})) {
+  const rows = legacySprites[base],
+    pal = {
+      ...legacyPalettes[base],
+    };
+  if (type === "ember")
+    Object.assign(pal, {
+      a: "#4b2c2b",
+      b: "#d9693e",
+      c: "#f8b268",
+      e: "#ffe6a3",
+    });
+  if (type === "golem")
+    Object.assign(pal, {
+      b: "#634e48",
+      c: "#ae7352",
+      d: "#ffcd75",
+      f: "#312d36",
+      g: "#755d51",
+      h: "#f4ac65",
+    });
+  const c = document.createElement("canvas");
+  c.width = Math.max(...rows.map(/**
+   * 입력 목록의 현재 항목을 결과 항목으로 변환합니다.
+   * @name sprites_map
+   * @function
+   * @param {number} r - 반경 또는 지역 번호
+   * @returns {*} 변환된 목록 항목.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  (r) => r.length));
+  c.height = rows.length;
+  const g = c.getContext("2d");
+  rows.forEach(/**
+   * 목록의 현재 항목에 준비 또는 표시 작업을 적용합니다.
+   * @name sprites_forEach
+   * @function
+   * @param {*} row - 콜백에 전달되는 현재 항목
+   * @param {number} y - 목록에서의 항목 위치
+   * @returns {*} 표현식 실행 결과.
+   * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+   */
+  (row, y) =>
+    [...row].forEach(/**
+     * 목록의 현재 항목에 준비 또는 표시 작업을 적용합니다.
+     * @name sprites_forEach_forEach
+     * @function
+     * @param {*} v - 콜백에 전달되는 현재 항목
+     * @param {number} x - 목록에서의 항목 위치
+     * @returns {void} 반환값 없음.
+     * 정상 입력에서 의도적으로 발생시키는 예외는 없습니다.
+     */
+    (v, x) => {
+      if (pal[v]) {
+        g.fillStyle = pal[v];
+        g.fillRect(x, y, 1, 1);
+      }
+    }),
+  );
+  MOB_SPRITES[type] = c;
+}
+
+// Pixel artwork is generated locally at integer coordinates; no remote assets.
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#Function">Function</a></li><li><a href="global.html#R">R</a></li><li><a href="global.html#R_2">R_2</a></li><li><a href="global.html#R_3">R_3</a></li><li><a href="global.html#activateUltimate">activateUltimate</a></li><li><a href="global.html#activateUltimate_filter">activateUltimate_filter</a></li><li><a href="global.html#activateUltimate_map">activateUltimate_map</a></li><li><a href="global.html#activateUltimate_some">activateUltimate_some</a></li><li><a href="global.html#activateUltimate_sort">activateUltimate_sort</a></li><li><a href="global.html#activeSword">activeSword</a></li><li><a href="global.html#addBuff">addBuff</a></li><li><a href="global.html#addBuff_find">addBuff_find</a></li><li><a href="global.html#addEffect">addEffect</a></li><li><a href="global.html#addFloatingText">addFloatingText</a></li><li><a href="global.html#addXP">addXP</a></li><li><a href="global.html#aimPlayer">aimPlayer</a></li><li><a href="global.html#angleTo">angleTo</a></li><li><a href="global.html#areaEnemy">areaEnemy</a></li><li><a href="global.html#askNickname">askNickname</a></li><li><a href="global.html#askNickname_oninput">askNickname_oninput</a></li><li><a href="global.html#askNickname_onsubmit">askNickname_onsubmit</a></li><li><a href="global.html#attackArea">attackArea</a></li><li><a href="global.html#attackPower">attackPower</a></li><li><a href="global.html#attackSpeed">attackSpeed</a></li><li><a href="global.html#basicAttack">basicAttack</a></li><li><a href="global.html#blade">blade</a></li><li><a href="global.html#bladeLine">bladeLine</a></li><li><a href="global.html#build">build</a></li><li><a href="global.html#burstDust">burstDust</a></li><li><a href="global.html#chargeDuration">chargeDuration</a></li><li><a href="global.html#chooseJob">chooseJob</a></li><li><a href="global.html#chooseJob_filter">chooseJob_filter</a></li><li><a href="global.html#chooseJob_forEach">chooseJob_forEach</a></li><li><a href="global.html#chooseJob_map">chooseJob_map</a></li><li><a href="global.html#clamp">clamp</a></li><li><a href="global.html#clampArenaPosition">clampArenaPosition</a></li><li><a href="global.html#compareRanking">compareRanking</a></li><li><a href="global.html#confirmRankingChange">confirmRankingChange</a></li><li><a href="global.html#confirmRankingChange_onclick">confirmRankingChange_onclick</a></li><li><a href="global.html#confirmRankingChange_onclick_2">confirmRankingChange_onclick_2</a></li><li><a href="global.html#confirmRankingChange_onclick_2_filter">confirmRankingChange_onclick_2_filter</a></li><li><a href="global.html#confirmRankingChange_onkeydown">confirmRankingChange_onkeydown</a></li><li><a href="global.html#controls_addEventListener">controls_addEventListener</a></li><li><a href="global.html#controls_addEventListener_2">controls_addEventListener_2</a></li><li><a href="global.html#controls_addEventListener_3">controls_addEventListener_3</a></li><li><a href="global.html#controls_blur">controls_blur</a></li><li><a href="global.html#controls_contextmenu">controls_contextmenu</a></li><li><a href="global.html#controls_keydown">controls_keydown</a></li><li><a href="global.html#controls_keyup">controls_keyup</a></li><li><a href="global.html#controls_onclick">controls_onclick</a></li><li><a href="global.html#controls_onclick_2">controls_onclick_2</a></li><li><a href="global.html#controls_pointerdown">controls_pointerdown</a></li><li><a href="global.html#controls_pointerdown_2">controls_pointerdown_2</a></li><li><a href="global.html#controls_pointerdown_3">controls_pointerdown_3</a></li><li><a href="global.html#controls_pointerup">controls_pointerup</a></li><li><a href="global.html#controls_pointerup_2">controls_pointerup_2</a></li><li><a href="global.html#controls_visibilitychange">controls_visibilitychange</a></li><li><a href="global.html#damageEnemy">damageEnemy</a></li><li><a href="global.html#damagePlayer">damagePlayer</a></li><li><a href="global.html#defeatEnemy">defeatEnemy</a></li><li><a href="global.html#defeatEnemy_filter">defeatEnemy_filter</a></li><li><a href="global.html#difficulty">difficulty</a></li><li><a href="global.html#distance">distance</a></li><li><a href="global.html#dragonArt">dragonArt</a></li><li><a href="global.html#dragonHeadOutline">dragonHeadOutline</a></li><li><a href="global.html#drawBackground">drawBackground</a></li><li><a href="global.html#drawCharacter">drawCharacter</a></li><li><a href="global.html#drawCompanion">drawCompanion</a></li><li><a href="global.html#drawEnemy">drawEnemy</a></li><li><a href="global.html#drawGlow">drawGlow</a></li><li><a href="global.html#drawLegendEffect">drawLegendEffect</a></li><li><a href="global.html#drawLegendShot">drawLegendShot</a></li><li><a href="global.html#drawPolygon">drawPolygon</a></li><li><a href="global.html#drawPolygon_forEach">drawPolygon_forEach</a></li><li><a href="global.html#drawPortraits">drawPortraits</a></li><li><a href="global.html#drawPortraits_forEach">drawPortraits_forEach</a></li><li><a href="global.html#drawRental">drawRental</a></li><li><a href="global.html#drawShot">drawShot</a></li><li><a href="global.html#drawSlash">drawSlash</a></li><li><a href="global.html#drawWeapon">drawWeapon</a></li><li><a href="global.html#enemyShot">enemyShot</a></li><li><a href="global.html#enterRun">enterRun</a></li><li><a href="global.html#environment_map">environment_map</a></li><li><a href="global.html#fillEllipse">fillEllipse</a></li><li><a href="global.html#fillPixelRect">fillPixelRect</a></li><li><a href="global.html#findNearestEnemy">findNearestEnemy</a></li><li><a href="global.html#finishRun">finishRun</a></li><li><a href="global.html#formatClearTime">formatClearTime</a></li><li><a href="global.html#gameKey">gameKey</a></li><li><a href="global.html#game_data_map">game_data_map</a></li><li><a href="global.html#getBuffStacks">getBuffStacks</a></li><li><a href="global.html#getElement">getElement</a></li><li><a href="global.html#inventoryMarkup">inventoryMarkup</a></li><li><a href="global.html#inventoryMarkup_map">inventoryMarkup_map</a></li><li><a href="global.html#inventoryMarkup_map_find">inventoryMarkup_map_find</a></li><li><a href="global.html#launchGame">launchGame</a></li><li><a href="global.html#leaveFire">leaveFire</a></li><li><a href="global.html#leaveFire_filter">leaveFire_filter</a></li><li><a href="global.html#line">line</a></li><li><a href="global.html#line_forEach">line_forEach</a></li><li><a href="global.html#makeBackground">makeBackground</a></li><li><a href="global.html#moveSpeed">moveSpeed</a></li><li><a href="global.html#newPlayer">newPlayer</a></li><li><a href="global.html#nextWave">nextWave</a></li><li><a href="global.html#pause">pause</a></li><li><a href="global.html#pause_onclick">pause_onclick</a></li><li><a href="global.html#performDash">performDash</a></li><li><a href="global.html#performGroundSlam">performGroundSlam</a></li><li><a href="global.html#pickOffers">pickOffers</a></li><li><a href="global.html#pickOffers_filter">pickOffers_filter</a></li><li><a href="global.html#pickOffers_filter_2">pickOffers_filter_2</a></li><li><a href="global.html#pickOffers_filter_3">pickOffers_filter_3</a></li><li><a href="global.html#playTone">playTone</a></li><li><a href="global.html#pressAttack">pressAttack</a></li><li><a href="global.html#randSeed">randSeed</a></li><li><a href="global.html#randomBetween">randomBetween</a></li><li><a href="global.html#rankingTimeMs">rankingTimeMs</a></li><li><a href="global.html#readRankings">readRankings</a></li><li><a href="global.html#readRankings_filter">readRankings_filter</a></li><li><a href="global.html#releaseAttack">releaseAttack</a></li><li><a href="global.html#renderBuffStrip">renderBuffStrip</a></li><li><a href="global.html#renderBuffStrip_map">renderBuffStrip_map</a></li><li><a href="global.html#renderBuffStrip_map_find">renderBuffStrip_map_find</a></li><li><a href="global.html#renderFrame">renderFrame</a></li><li><a href="global.html#renderFrame_map">renderFrame_map</a></li><li><a href="global.html#renderFrame_map_2">renderFrame_map_2</a></li><li><a href="global.html#renderFrame_sort">renderFrame_sort</a></li><li><a href="global.html#resetInput">resetInput</a></li><li><a href="global.html#saveRun">saveRun</a></li><li><a href="global.html#saveRun_filter">saveRun_filter</a></li><li><a href="global.html#saveRun_find">saveRun_find</a></li><li><a href="global.html#scheduleLegend">scheduleLegend</a></li><li><a href="global.html#seeded">seeded</a></li><li><a href="global.html#seeded_returned">seeded_returned</a></li><li><a href="global.html#selectBuff">selectBuff</a></li><li><a href="global.html#selectBuff_some">selectBuff_some</a></li><li><a href="global.html#showBanner">showBanner</a></li><li><a href="global.html#showGameHelp">showGameHelp</a></li><li><a href="global.html#showGameHelp_onclick">showGameHelp_onclick</a></li><li><a href="global.html#showGameHelp_onkeydown">showGameHelp_onkeydown</a></li><li><a href="global.html#showOverlay">showOverlay</a></li><li><a href="global.html#showRankings">showRankings</a></li><li><a href="global.html#showRankings_callback">showRankings_callback</a></li><li><a href="global.html#showRankings_forEach">showRankings_forEach</a></li><li><a href="global.html#showRankings_forEach_onclick">showRankings_forEach_onclick</a></li><li><a href="global.html#showRankings_onclick">showRankings_onclick</a></li><li><a href="global.html#showResult">showResult</a></li><li><a href="global.html#showResult_onclick">showResult_onclick</a></li><li><a href="global.html#showResult_onclick_2">showResult_onclick_2</a></li><li><a href="global.html#showResult_onclick_2_askNickname">showResult_onclick_2_askNickname</a></li><li><a href="global.html#showResult_onclick_3">showResult_onclick_3</a></li><li><a href="global.html#showResult_onclick_3_showRankings">showResult_onclick_3_showRankings</a></li><li><a href="global.html#showSelection">showSelection</a></li><li><a href="global.html#showSelection_click">showSelection_click</a></li><li><a href="global.html#showSelection_map">showSelection_map</a></li><li><a href="global.html#showSelection_onclick">showSelection_onclick</a></li><li><a href="global.html#showTitle">showTitle</a></li><li><a href="global.html#showUpgrades">showUpgrades</a></li><li><a href="global.html#showUpgrades_forEach">showUpgrades_forEach</a></li><li><a href="global.html#showUpgrades_forEach_onclick">showUpgrades_forEach_onclick</a></li><li><a href="global.html#showUpgrades_map">showUpgrades_map</a></li><li><a href="global.html#showUpgrades_onclick">showUpgrades_onclick</a></li><li><a href="global.html#spawnEnemy">spawnEnemy</a></li><li><a href="global.html#spawnProjectile">spawnProjectile</a></li><li><a href="global.html#sprites_forEach">sprites_forEach</a></li><li><a href="global.html#sprites_forEach_forEach">sprites_forEach_forEach</a></li><li><a href="global.html#sprites_map">sprites_map</a></li><li><a href="global.html#startRun">startRun</a></li><li><a href="global.html#strikeEnemy">strikeEnemy</a></li><li><a href="global.html#summon">summon</a></li><li><a href="global.html#swordArt">swordArt</a></li><li><a href="global.html#testClassStarts">testClassStarts</a></li><li><a href="global.html#testFunctionDocumentation">testFunctionDocumentation</a></li><li><a href="global.html#testGameHelp">testGameHelp</a></li><li><a href="global.html#testRankings">testRankings</a></li><li><a href="global.html#tickFrame">tickFrame</a></li><li><a href="global.html#trace">trace</a></li><li><a href="global.html#trace_forEach">trace_forEach</a></li><li><a href="global.html#updateCombat">updateCombat</a></li><li><a href="global.html#updateCombat_filter">updateCombat_filter</a></li><li><a href="global.html#updateCombat_filter_2">updateCombat_filter_2</a></li><li><a href="global.html#updateCombat_filter_3">updateCombat_filter_3</a></li><li><a href="global.html#updateCombat_filter_4">updateCombat_filter_4</a></li><li><a href="global.html#updateCombat_find">updateCombat_find</a></li><li><a href="global.html#updateEffects">updateEffects</a></li><li><a href="global.html#updateEffects_filter">updateEffects_filter</a></li><li><a href="global.html#updateEffects_filter_2">updateEffects_filter_2</a></li><li><a href="global.html#updateEffects_filter_3">updateEffects_filter_3</a></li><li><a href="global.html#updateEnemy">updateEnemy</a></li><li><a href="global.html#updateHud">updateHud</a></li><li><a href="global.html#updateHud_filter">updateHud_filter</a></li><li><a href="global.html#updateHud_find">updateHud_find</a></li><li><a href="global.html#updateLegend">updateLegend</a></li><li><a href="global.html#updateLegend_filter">updateLegend_filter</a></li><li><a href="global.html#updatePets">updatePets</a></li><li><a href="global.html#updatePets_filter">updatePets_filter</a></li><li><a href="global.html#updatePointer">updatePointer</a></li><li><a href="global.html#updateUpgrade">updateUpgrade</a></li><li><a href="global.html#updateUpgrade_forEach">updateUpgrade_forEach</a></li><li><a href="global.html#warriorAttack">warriorAttack</a></li><li><a href="global.html#warriorAttack_filter">warriorAttack_filter</a></li><li><a href="global.html#warriorAttack_sort">warriorAttack_sort</a></li><li><a href="global.html#writeRankings">writeRankings</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

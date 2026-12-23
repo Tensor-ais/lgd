@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: scripts/build.mjs</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: scripts/build.mjs</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const output = join(root, "dist");
+
+/**
+ * 개발용 HTML·CSS와 리소스를 복사하고, 게임 소스를 고정된 순서대로 결합합니다.
+ * @returns {Promise&lt;void>} 실행 가능한 dist 파일이 준비되면 완료됩니다.
+ * @throws {Error} 파일을 읽거나 쓸 수 없으면 작업이 거부됩니다.
+ */
+async function build() {
+  const sourceFiles = JSON.parse(await readFile(join(root, "scripts/source-files.json"), "utf8"));
+  const sections = [];
+  for (const file of sourceFiles) {
+    const source = await readFile(join(root, "src", file), "utf8");
+    sections.push(`// src/${file}\n${source}`);
+  }
+  await mkdir(output, { recursive: true });
+  await cp(join(root, "public"), output, { recursive: true });
+  await Promise.all([
+    cp(join(root, "src/index.html"), join(output, "index.html")),
+    cp(join(root, "src/style.css"), join(output, "style.css")),
+    writeFile(join(output, "game.js"), sections.join("\n")),
+  ]);
+}
+
+await build();
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#Function">Function</a></li><li><a href="global.html#R">R</a></li><li><a href="global.html#R_2">R_2</a></li><li><a href="global.html#R_3">R_3</a></li><li><a href="global.html#activateUltimate">activateUltimate</a></li><li><a href="global.html#activateUltimate_filter">activateUltimate_filter</a></li><li><a href="global.html#activateUltimate_map">activateUltimate_map</a></li><li><a href="global.html#activateUltimate_some">activateUltimate_some</a></li><li><a href="global.html#activateUltimate_sort">activateUltimate_sort</a></li><li><a href="global.html#activeSword">activeSword</a></li><li><a href="global.html#addBuff">addBuff</a></li><li><a href="global.html#addBuff_find">addBuff_find</a></li><li><a href="global.html#addEffect">addEffect</a></li><li><a href="global.html#addFloatingText">addFloatingText</a></li><li><a href="global.html#addXP">addXP</a></li><li><a href="global.html#aimPlayer">aimPlayer</a></li><li><a href="global.html#angleTo">angleTo</a></li><li><a href="global.html#areaEnemy">areaEnemy</a></li><li><a href="global.html#askNickname">askNickname</a></li><li><a href="global.html#askNickname_oninput">askNickname_oninput</a></li><li><a href="global.html#askNickname_onsubmit">askNickname_onsubmit</a></li><li><a href="global.html#attackArea">attackArea</a></li><li><a href="global.html#attackPower">attackPower</a></li><li><a href="global.html#attackSpeed">attackSpeed</a></li><li><a href="global.html#basicAttack">basicAttack</a></li><li><a href="global.html#blade">blade</a></li><li><a href="global.html#bladeLine">bladeLine</a></li><li><a href="global.html#build">build</a></li><li><a href="global.html#burstDust">burstDust</a></li><li><a href="global.html#chargeDuration">chargeDuration</a></li><li><a href="global.html#chooseJob">chooseJob</a></li><li><a href="global.html#chooseJob_filter">chooseJob_filter</a></li><li><a href="global.html#chooseJob_forEach">chooseJob_forEach</a></li><li><a href="global.html#chooseJob_map">chooseJob_map</a></li><li><a href="global.html#clamp">clamp</a></li><li><a href="global.html#clampArenaPosition">clampArenaPosition</a></li><li><a href="global.html#compareRanking">compareRanking</a></li><li><a href="global.html#confirmRankingChange">confirmRankingChange</a></li><li><a href="global.html#confirmRankingChange_onclick">confirmRankingChange_onclick</a></li><li><a href="global.html#confirmRankingChange_onclick_2">confirmRankingChange_onclick_2</a></li><li><a href="global.html#confirmRankingChange_onclick_2_filter">confirmRankingChange_onclick_2_filter</a></li><li><a href="global.html#confirmRankingChange_onkeydown">confirmRankingChange_onkeydown</a></li><li><a href="global.html#controls_addEventListener">controls_addEventListener</a></li><li><a href="global.html#controls_addEventListener_2">controls_addEventListener_2</a></li><li><a href="global.html#controls_addEventListener_3">controls_addEventListener_3</a></li><li><a href="global.html#controls_blur">controls_blur</a></li><li><a href="global.html#controls_contextmenu">controls_contextmenu</a></li><li><a href="global.html#controls_keydown">controls_keydown</a></li><li><a href="global.html#controls_keyup">controls_keyup</a></li><li><a href="global.html#controls_onclick">controls_onclick</a></li><li><a href="global.html#controls_onclick_2">controls_onclick_2</a></li><li><a href="global.html#controls_pointerdown">controls_pointerdown</a></li><li><a href="global.html#controls_pointerdown_2">controls_pointerdown_2</a></li><li><a href="global.html#controls_pointerdown_3">controls_pointerdown_3</a></li><li><a href="global.html#controls_pointerup">controls_pointerup</a></li><li><a href="global.html#controls_pointerup_2">controls_pointerup_2</a></li><li><a href="global.html#controls_visibilitychange">controls_visibilitychange</a></li><li><a href="global.html#damageEnemy">damageEnemy</a></li><li><a href="global.html#damagePlayer">damagePlayer</a></li><li><a href="global.html#defeatEnemy">defeatEnemy</a></li><li><a href="global.html#defeatEnemy_filter">defeatEnemy_filter</a></li><li><a href="global.html#difficulty">difficulty</a></li><li><a href="global.html#distance">distance</a></li><li><a href="global.html#dragonArt">dragonArt</a></li><li><a href="global.html#dragonHeadOutline">dragonHeadOutline</a></li><li><a href="global.html#drawBackground">drawBackground</a></li><li><a href="global.html#drawCharacter">drawCharacter</a></li><li><a href="global.html#drawCompanion">drawCompanion</a></li><li><a href="global.html#drawEnemy">drawEnemy</a></li><li><a href="global.html#drawGlow">drawGlow</a></li><li><a href="global.html#drawLegendEffect">drawLegendEffect</a></li><li><a href="global.html#drawLegendShot">drawLegendShot</a></li><li><a href="global.html#drawPolygon">drawPolygon</a></li><li><a href="global.html#drawPolygon_forEach">drawPolygon_forEach</a></li><li><a href="global.html#drawPortraits">drawPortraits</a></li><li><a href="global.html#drawPortraits_forEach">drawPortraits_forEach</a></li><li><a href="global.html#drawRental">drawRental</a></li><li><a href="global.html#drawShot">drawShot</a></li><li><a href="global.html#drawSlash">drawSlash</a></li><li><a href="global.html#drawWeapon">drawWeapon</a></li><li><a href="global.html#enemyShot">enemyShot</a></li><li><a href="global.html#enterRun">enterRun</a></li><li><a href="global.html#environment_map">environment_map</a></li><li><a href="global.html#fillEllipse">fillEllipse</a></li><li><a href="global.html#fillPixelRect">fillPixelRect</a></li><li><a href="global.html#findNearestEnemy">findNearestEnemy</a></li><li><a href="global.html#finishRun">finishRun</a></li><li><a href="global.html#formatClearTime">formatClearTime</a></li><li><a href="global.html#gameKey">gameKey</a></li><li><a href="global.html#game_data_map">game_data_map</a></li><li><a href="global.html#getBuffStacks">getBuffStacks</a></li><li><a href="global.html#getElement">getElement</a></li><li><a href="global.html#inventoryMarkup">inventoryMarkup</a></li><li><a href="global.html#inventoryMarkup_map">inventoryMarkup_map</a></li><li><a href="global.html#inventoryMarkup_map_find">inventoryMarkup_map_find</a></li><li><a href="global.html#launchGame">launchGame</a></li><li><a href="global.html#leaveFire">leaveFire</a></li><li><a href="global.html#leaveFire_filter">leaveFire_filter</a></li><li><a href="global.html#line">line</a></li><li><a href="global.html#line_forEach">line_forEach</a></li><li><a href="global.html#makeBackground">makeBackground</a></li><li><a href="global.html#moveSpeed">moveSpeed</a></li><li><a href="global.html#newPlayer">newPlayer</a></li><li><a href="global.html#nextWave">nextWave</a></li><li><a href="global.html#pause">pause</a></li><li><a href="global.html#pause_onclick">pause_onclick</a></li><li><a href="global.html#performDash">performDash</a></li><li><a href="global.html#performGroundSlam">performGroundSlam</a></li><li><a href="global.html#pickOffers">pickOffers</a></li><li><a href="global.html#pickOffers_filter">pickOffers_filter</a></li><li><a href="global.html#pickOffers_filter_2">pickOffers_filter_2</a></li><li><a href="global.html#pickOffers_filter_3">pickOffers_filter_3</a></li><li><a href="global.html#playTone">playTone</a></li><li><a href="global.html#pressAttack">pressAttack</a></li><li><a href="global.html#randSeed">randSeed</a></li><li><a href="global.html#randomBetween">randomBetween</a></li><li><a href="global.html#rankingTimeMs">rankingTimeMs</a></li><li><a href="global.html#readRankings">readRankings</a></li><li><a href="global.html#readRankings_filter">readRankings_filter</a></li><li><a href="global.html#releaseAttack">releaseAttack</a></li><li><a href="global.html#renderBuffStrip">renderBuffStrip</a></li><li><a href="global.html#renderBuffStrip_map">renderBuffStrip_map</a></li><li><a href="global.html#renderBuffStrip_map_find">renderBuffStrip_map_find</a></li><li><a href="global.html#renderFrame">renderFrame</a></li><li><a href="global.html#renderFrame_map">renderFrame_map</a></li><li><a href="global.html#renderFrame_map_2">renderFrame_map_2</a></li><li><a href="global.html#renderFrame_sort">renderFrame_sort</a></li><li><a href="global.html#resetInput">resetInput</a></li><li><a href="global.html#saveRun">saveRun</a></li><li><a href="global.html#saveRun_filter">saveRun_filter</a></li><li><a href="global.html#saveRun_find">saveRun_find</a></li><li><a href="global.html#scheduleLegend">scheduleLegend</a></li><li><a href="global.html#seeded">seeded</a></li><li><a href="global.html#seeded_returned">seeded_returned</a></li><li><a href="global.html#selectBuff">selectBuff</a></li><li><a href="global.html#selectBuff_some">selectBuff_some</a></li><li><a href="global.html#showBanner">showBanner</a></li><li><a href="global.html#showGameHelp">showGameHelp</a></li><li><a href="global.html#showGameHelp_onclick">showGameHelp_onclick</a></li><li><a href="global.html#showGameHelp_onkeydown">showGameHelp_onkeydown</a></li><li><a href="global.html#showOverlay">showOverlay</a></li><li><a href="global.html#showRankings">showRankings</a></li><li><a href="global.html#showRankings_callback">showRankings_callback</a></li><li><a href="global.html#showRankings_forEach">showRankings_forEach</a></li><li><a href="global.html#showRankings_forEach_onclick">showRankings_forEach_onclick</a></li><li><a href="global.html#showRankings_onclick">showRankings_onclick</a></li><li><a href="global.html#showResult">showResult</a></li><li><a href="global.html#showResult_onclick">showResult_onclick</a></li><li><a href="global.html#showResult_onclick_2">showResult_onclick_2</a></li><li><a href="global.html#showResult_onclick_2_askNickname">showResult_onclick_2_askNickname</a></li><li><a href="global.html#showResult_onclick_3">showResult_onclick_3</a></li><li><a href="global.html#showResult_onclick_3_showRankings">showResult_onclick_3_showRankings</a></li><li><a href="global.html#showSelection">showSelection</a></li><li><a href="global.html#showSelection_click">showSelection_click</a></li><li><a href="global.html#showSelection_map">showSelection_map</a></li><li><a href="global.html#showSelection_onclick">showSelection_onclick</a></li><li><a href="global.html#showTitle">showTitle</a></li><li><a href="global.html#showUpgrades">showUpgrades</a></li><li><a href="global.html#showUpgrades_forEach">showUpgrades_forEach</a></li><li><a href="global.html#showUpgrades_forEach_onclick">showUpgrades_forEach_onclick</a></li><li><a href="global.html#showUpgrades_map">showUpgrades_map</a></li><li><a href="global.html#showUpgrades_onclick">showUpgrades_onclick</a></li><li><a href="global.html#spawnEnemy">spawnEnemy</a></li><li><a href="global.html#spawnProjectile">spawnProjectile</a></li><li><a href="global.html#sprites_forEach">sprites_forEach</a></li><li><a href="global.html#sprites_forEach_forEach">sprites_forEach_forEach</a></li><li><a href="global.html#sprites_map">sprites_map</a></li><li><a href="global.html#startRun">startRun</a></li><li><a href="global.html#strikeEnemy">strikeEnemy</a></li><li><a href="global.html#summon">summon</a></li><li><a href="global.html#swordArt">swordArt</a></li><li><a href="global.html#testClassStarts">testClassStarts</a></li><li><a href="global.html#testFunctionDocumentation">testFunctionDocumentation</a></li><li><a href="global.html#testGameHelp">testGameHelp</a></li><li><a href="global.html#testRankings">testRankings</a></li><li><a href="global.html#tickFrame">tickFrame</a></li><li><a href="global.html#trace">trace</a></li><li><a href="global.html#trace_forEach">trace_forEach</a></li><li><a href="global.html#updateCombat">updateCombat</a></li><li><a href="global.html#updateCombat_filter">updateCombat_filter</a></li><li><a href="global.html#updateCombat_filter_2">updateCombat_filter_2</a></li><li><a href="global.html#updateCombat_filter_3">updateCombat_filter_3</a></li><li><a href="global.html#updateCombat_filter_4">updateCombat_filter_4</a></li><li><a href="global.html#updateCombat_find">updateCombat_find</a></li><li><a href="global.html#updateEffects">updateEffects</a></li><li><a href="global.html#updateEffects_filter">updateEffects_filter</a></li><li><a href="global.html#updateEffects_filter_2">updateEffects_filter_2</a></li><li><a href="global.html#updateEffects_filter_3">updateEffects_filter_3</a></li><li><a href="global.html#updateEnemy">updateEnemy</a></li><li><a href="global.html#updateHud">updateHud</a></li><li><a href="global.html#updateHud_filter">updateHud_filter</a></li><li><a href="global.html#updateHud_find">updateHud_find</a></li><li><a href="global.html#updateLegend">updateLegend</a></li><li><a href="global.html#updateLegend_filter">updateLegend_filter</a></li><li><a href="global.html#updatePets">updatePets</a></li><li><a href="global.html#updatePets_filter">updatePets_filter</a></li><li><a href="global.html#updatePointer">updatePointer</a></li><li><a href="global.html#updateUpgrade">updateUpgrade</a></li><li><a href="global.html#updateUpgrade_forEach">updateUpgrade_forEach</a></li><li><a href="global.html#warriorAttack">warriorAttack</a></li><li><a href="global.html#warriorAttack_filter">warriorAttack_filter</a></li><li><a href="global.html#warriorAttack_sort">warriorAttack_sort</a></li><li><a href="global.html#writeRankings">writeRankings</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
