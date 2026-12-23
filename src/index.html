@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>WARRIOR LEGENDS</title>
+    <meta name="description" content="다섯 직업, 네 지역, 스무 번의 전투. 픽셀 액션 로그라이트." />
+    <link rel="stylesheet" href="fonts/index.css" />
+    <link rel="stylesheet" href="style.css?v=warrior-legends" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="./"><span>✦</span> WARRIOR LEGENDS</a>
+        <nav>
+          <button id="sound">소리 OFF</button
+          ><button id="fullscreen" aria-label="전체 화면">전체 화면</button
+          ><button id="pause" aria-label="일시정지">Ⅱ</button>
+        </nav>
+      </header>
+      <section class="stage" id="stage">
+        <canvas
+          id="game"
+          width="960"
+          height="600"
+          tabindex="0"
+          aria-label="WARRIOR LEGENDS 전투 화면"
+        ></canvas>
+        <div id="hud">
+          <div class="top-hud">
+            <div class="vitals">
+              <div class="hud-label">
+                <b id="classLabel">검사</b><span id="healthText">100 / 100</span>
+              </div>
+              <div class="bar health"><i id="health"></i></div>
+              <div class="xp-row">
+                <b id="level">LV 1</b>
+                <div class="bar xp"><i id="xp"></i></div>
+                <span id="xpText">0 / 60</span>
+              </div>
+              <div class="bar charge"><i id="charge" style="width: 0%"></i></div>
+              <small id="chargeLabel">궁극기 충전 중</small>
+            </div>
+            <div class="wave-panel">
+              <small id="region">I · 속삭이는 숲</small
+              ><strong id="wave">WAVE 01 <em>/ 20</em></strong>
+              <div id="remaining">전투를 준비하세요</div>
+            </div>
+            <div class="score">
+              <small>처치</small><strong id="kills">000</strong><span id="clock">00:00</span>
+            </div>
+          </div>
+          <div id="bossHud" hidden>
+            <span id="bossName"></span>
+            <div class="bar"><i id="bossHealth"></i></div>
+          </div>
+          <div class="bottom-hud">
+            <div class="skill">
+              <kbd>클릭 / J</kbd><b id="basicName">연속 베기</b
+              ><span id="basicHint">클릭 한 번 · 공격 한 번</span>
+            </div>
+            <div class="skill" id="dashCard">
+              <kbd>SPACE / K</kbd><b>대시</b><span id="dashText">준비 완료</span>
+            </div>
+            <div class="skill" id="burstCard">
+              <kbd>E</kbd><b id="burstName">전설의 검 대여</b><span id="burstText">충전 중</span>
+            </div>
+          </div>
+          <div id="buffStrip"></div>
+          <div id="combo" hidden></div>
+        </div>
+        <div id="banner" aria-live="polite"></div>
+        <div id="overlay"></div>
+        <div class="touch">
+          <div class="dpad">
+            <button data-move="w">↑</button>
+            <div>
+              <button data-move="a">←</button><button data-move="s">↓</button
+              ><button data-move="d">→</button>
+            </div>
+          </div>
+          <div class="touch-actions">
+            <button id="touchBurst">필살기</button><button id="touchDash">대시</button
+            ><button id="touchAttack">공격</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="game.js?v=warrior-legends"></script>
+  </body>
+</html>

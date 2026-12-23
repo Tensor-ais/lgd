@@ -1,0 +1,22 @@
+{
+  "name": "warrior-legends",
+  "version": "12.0.0",
+  "description": "WARRIOR LEGENDS 개발용 소스",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "docs": "jsdoc -c jsdoc.json",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "@babel/parser": "7.28.5",
+    "@babel/traverse": "7.28.5",
+    "jsdoc": "4.0.5",
+    "jsdom": "26.1.0",
+    "prettier": "3.6.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}
